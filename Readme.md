@@ -11,12 +11,6 @@ A distributed rate limiter for Express, backed by Redis Lua scripts for atomic, 
 - **Fail-open**: if Redis is unavailable, requests pass through — your API stays up
 - **Fully typed**: discriminated union options prevent misconfiguration at compile time
 
-## Installation
-
-```bash
-npm install @heman/rate-limiter-core ioredis
-```
-
 ## Quick Start
 
 ### Token Bucket
@@ -130,7 +124,3 @@ Every response includes standard rate-limit headers:
 # Requires a local Redis instance
 npm run benchmark
 ```
-
-## License
-
-ISC
