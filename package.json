@@ -1,0 +1,39 @@
+{
+  "name": "@heman/rate-limiter-core",
+  "version": "1.0.0",
+  "description": "A distributed rate limiter for Express using Redis Lua scripts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "benchmark": "ts-node src/benchmarks/benchmark.ts"
+  },
+  "keywords": [
+    "rate-limiter",
+    "express",
+    "redis",
+    "token-bucket",
+    "sliding-window",
+    "system-design"
+  ],
+  "author": "E.V.Hemanth Nag (hemanthnag132@gmail.com)",
+  "license": "ISC",
+  "dependencies": {
+    "ioredis": "^5.11.0"
+  },
+  "peerDependencies": {
+    "express": "^4.0.0 || ^5.0.0"
+  },
+  "devDependencies": {
+    "@types/autocannon": "^7.12.7",
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.9.1",
+    "autocannon": "^8.0.0",
+    "express": "^5.2.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  }
+}
