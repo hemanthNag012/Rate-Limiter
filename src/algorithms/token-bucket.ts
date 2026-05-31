@@ -11,18 +11,16 @@ export class DistributedTokenBucket {
     this.refillRate = refillRate;
   }
 
-  async allowRequest(key: string): Promise<boolean> {
+  async allowRequest(key: string): Promise<{ allowed: boolean; remaining: number; retryAfterMs: number }> {
     const redisKey = `ratelimit:tb:${key}`;
     const now = Date.now() / 1000; // Unix timestamp in seconds
 
-    // Lua script executes atomically inside Redis
     const luaScript = `
       local key = KEYS[1]
       local capacity = tonumber(ARGV[1])
       local refill_rate = tonumber(ARGV[2])
       local now = tonumber(ARGV[3])
 
-      -- Get current state
       local data = redis.call('HMGET', key, 'tokens', 'last_refill')
       local tokens = tonumber(data[1])
       local last_refill = tonumber(data[2])
@@ -31,25 +29,35 @@ export class DistributedTokenBucket {
         tokens = capacity
         last_refill = now
       else
-        -- Compute refilled tokens
         local elapsed = now - last_refill
         tokens = math.min(capacity, tokens + (elapsed * refill_rate))
         last_refill = now
       end
 
-      -- Check if we have enough tokens
       if tokens >= 1 then
         tokens = tokens - 1
         redis.call('HMSET', key, 'tokens', tokens, 'last_refill', last_refill)
-        redis.call('EXPIRE', key, 3600) -- Auto-cleanup idle keys
-        return 1
+        redis.call('EXPIRE', key, 3600)
+        -- return allowed=1, remaining tokens (floored), retryAfter=0
+        return { 1, math.floor(tokens), 0 }
       else
         redis.call('HMSET', key, 'tokens', tokens, 'last_refill', last_refill)
-        return 0
+        -- ms until next token is available
+        local wait_ms = math.ceil((1 - tokens) / refill_rate * 1000)
+        return { 0, 0, wait_ms }
       end
     `;
 
-    const result = await this.redis.eval(luaScript, 1, redisKey, this.capacity, this.refillRate, now);
-    return result === 1;
+    const result = await this.redis.eval(
+      luaScript, 1,
+      redisKey,
+      this.capacity, this.refillRate, now
+    ) as [number, number, number];
+
+    return {
+      allowed: result[0] === 1,
+      remaining: result[1],
+      retryAfterMs: result[2],
+    };
   }
 }
